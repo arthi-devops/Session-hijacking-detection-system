@@ -1,0 +1,23 @@
+# Compiled Java class files and build artifacts
+bin/
+out/
+*.class
+
+# IDE and Editor configurations
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# Local database secrets & temporary files
+db.properties
+audit.db
+*.tmp
+*.bak
+
+# OS specific files
+Thumbs.db
+Desktop.ini
+.DS_Store

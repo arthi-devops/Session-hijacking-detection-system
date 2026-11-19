@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberGuard &mdash; Session Security &amp; Hijacking Defense Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #0a0e17;
+    --bg-surface: #111827;
+    --bg-surface-elevated: #1f2937;
+    --border-subtle: #2d3748;
+    --border-focus: #06b6d4;
+    --primary: #06b6d4;
+    --primary-glow: rgba(6, 182, 212, 0.25);
+    --accent: #6366f1;
+    --accent-glow: rgba(99, 102, 241, 0.25);
+    --success: #10b981;
+    --success-glow: rgba(16, 185, 129, 0.25);
+    --danger: #ef4444;
+    --danger-glow: rgba(239, 68, 68, 0.25);
+    --warning: #f59e0b;
+    --text-primary: #f9fafb;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-image: 
+      radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  }
+
+  /* Header Bar */
+  header {
+    background: rgba(17, 24, 39, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 14px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 16px var(--primary-glow);
+  }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff, #9ca3af);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand-badge {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: rgba(6, 182, 212, 0.15);
+    color: var(--primary);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .nav-link {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-link:hover { color: var(--primary); }
+  .attacker-btn-link {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #f87171;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .attacker-btn-link:hover {
+    background: rgba(239, 68, 68, 0.25);
+    box-shadow: 0 0 12px var(--danger-glow);
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 32px 16px;
+  }
+
+  /* Login Card */
+  .auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: rgba(17, 24, 39, 0.95);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 36px 32px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 24px rgba(6, 182, 212, 0.05);
+    backdrop-filter: blur(16px);
+  }
+  .auth-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .auth-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+  .auth-header p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .demo-accounts {
+    background: rgba(31, 41, 55, 0.6);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 20px;
+    font-size: 12px;
+  }
+  .demo-accounts-title {
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pill-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill-btn {
+    background: rgba(6, 182, 212, 0.1);
+    border: 1px solid rgba(6, 182, 212, 0.25);
+    color: #e0f2fe;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill-btn:hover {
+    background: rgba(6, 182, 212, 0.25);
+    border-color: var(--primary);
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .input-wrapper {
+    position: relative;
+  }
+  .form-input {
+    width: 100%;
+    background: #090d16;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: var(--font-sans);
+    transition: all 0.2s;
+  }
+  .form-input:focus {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 10px var(--primary-glow);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 14px var(--primary-glow);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    opacity: 0.95;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px var(--primary-glow);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .status-message {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-message.error {
+    display: flex;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+  }
+  .status-message.success {
+    display: flex;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #6ee7b7;
+  }
+
+  /* Dashboard View */
+  .dashboard-container {
+    width: 100%;
+    max-width: 1020px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .banner-card {
+    background: rgba(17, 24, 39, 0.95);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 24px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  }
+  .user-welcome {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .avatar-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    color: #fff;
+    box-shadow: 0 0 16px var(--primary-glow);
+  }
+  .welcome-title {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .welcome-subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
+
+  .btn-secondary {
+    background: rgba(31, 41, 55, 0.8);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-secondary:hover {
+    background: rgba(55, 65, 81, 0.8);
+    border-color: var(--primary);
+  }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #f87171;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.25);
+    box-shadow: 0 0 12px var(--danger-glow);
+  }
+
+  /* Grid of telemetry & action cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .card-panel {
+    background: rgba(17, 24, 39, 0.95);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 10px;
+  }
+
+  .meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+  }
+  .meta-label {
+    color: var(--text-secondary);
+  }
+  .meta-val {
+    font-weight: 500;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .token-box {
+    background: #090d16;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .token-code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .btn-copy {
+    background: rgba(6, 182, 212, 0.15);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-copy:hover {
+    background: rgba(6, 182, 212, 0.3);
+  }
+
+  .action-banner {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(99, 102, 241, 0.1));
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .action-info h4 {
+    font-size: 14px;
+    color: #f87171;
+    margin-bottom: 4px;
+  }
+  .action-info p {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* Table styling */
+  .table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+  }
+  th {
+    background: #090d16;
+    color: var(--text-secondary);
+    padding: 10px 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-subtle);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+  }
+  tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    display: inline-block;
+  }
+  .badge.ALLOW { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  .badge.ACCESS_DENIED, .badge.TERMINATE { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+  .badge.CHALLENGE { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .badge.HONEYPOT_TRIGGERED { background: rgba(236, 72, 153, 0.2); color: #f472b6; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div>
+      <div class="brand-title">CyberGuard Platform</div>
+      <div style="font-size:11px; color:var(--text-muted)">Session Hijacking Detection &amp; Prevention</div>
+    </div>
+    <span class="brand-badge">MySQL 8.4 Backed</span>
+  </div>
+  <div class="header-actions">
+    <a href="/attacker" class="attacker-btn-link" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle; margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Open Attacker Console &rarr;
+    </a>
+  </div>
+</header>
+
+<main>
+  <!-- LOGIN VIEW -->
+  <div class="auth-card" id="loginCard">
+    <div class="auth-header">
+      <h1>Secure Client Portal</h1>
+      <p>Authenticate to establish an active, encrypted session</p>
+    </div>
+
+    <!-- Quick Demo Credential Selectors -->
+    <div class="demo-accounts">
+      <div class="demo-accounts-title">
+        <span>Quick Demo Credentials</span>
+        <span style="font-size:10px; color:var(--text-muted)">Click to autofill</span>
+      </div>
+      <div class="pill-group">
+        <button type="button" class="pill-btn" onclick="fillDemo('priya', 'CyberGuard#2026')">priya : CyberGuard#2026</button>
+        <button type="button" class="pill-btn" onclick="fillDemo('admin', 'AdminPass#2026')">admin : AdminPass#2026</button>
+        <button type="button" class="pill-btn" onclick="fillDemo('analyst', 'Security@2026')">analyst : Security@2026</button>
+      </div>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-input" id="username" placeholder="e.g. priya" autocomplete="username" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password (Salted SHA-256 Hash on Server)</label>
+        <input type="password" class="form-input" id="password" placeholder="Enter password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn-primary" id="loginSubmitBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span>Authenticate &amp; Initialize Session</span>
+      </button>
+
+      <div class="status-message" id="loginStatus"></div>
+    </form>
+  </div>
+
+  <!-- AUTHENTICATED DASHBOARD VIEW -->
+  <div class="dashboard-container hidden" id="dashboardView">
+    <!-- Top Banner -->
+    <div class="banner-card">
+      <div class="user-welcome">
+        <div class="avatar-circle" id="userAvatar">P</div>
+        <div>
+          <div class="welcome-title">Welcome back, <span id="dashUsername" style="color:var(--primary)">priya</span></div>
+          <div class="welcome-subtitle">
+            <span class="status-dot"></span>
+            <span>Session ID Active &amp; Protected by Heuristic Risk Engine</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-secondary" onclick="loadAuditLogs()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh Logs
+        </button>
+        <button class="btn-danger" id="logoutBtn" onclick="doLogout()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Invalidate &amp; Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Session Identity & Telemetry -->
+    <div class="grid-2">
+      <div class="card-panel">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Active Session Identity Token
+        </div>
+        <p style="font-size:12px; color:var(--text-secondary)">
+          Cryptographically generated session ID stored in MySQL <code>sessions</code> table.
+        </p>
+        <div class="token-box">
+          <span class="token-code" id="dashSessionId">loading...</span>
+          <button class="btn-copy" onclick="copyToken('dashSessionId')">Copy ID</button>
+        </div>
+
+        <div class="action-banner">
+          <div class="action-info">
+            <h4>Simulation 1: Replay from Moscow</h4>
+            <p>Simulate an attacker in Russia reusing this active token.</p>
+          </div>
+          <button class="btn-secondary" style="border-color:#f87171; color:#f87171" onclick="launchMoscowSim()">
+            Launch Simulation &rarr;
+          </button>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
+          Client Telemetry Baseline
+        </div>
+        <div class="meta-list">
+          <div class="meta-row">
+            <span class="meta-label">Client IP Address:</span>
+            <span class="meta-val" id="dashIp">127.0.0.1</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Estimated Origin:</span>
+            <span class="meta-val" id="dashLocation">Chennai, India</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Detected Browser:</span>
+            <span class="meta-val" id="dashBrowser">Chrome</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Operating System:</span>
+            <span class="meta-val" id="dashOs">Windows</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Created At (UTC):</span>
+            <span class="meta-val" id="dashCreated">2026-10-09 20:00:00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Honey Token Vault Panel -->
+    <div class="card-panel">
+      <div class="panel-title" style="justify-content:space-between">
+        <div style="display:flex; align-items:center; gap:8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+          Honey Token Vault (Exactly 30 Decoy Canary Traps in MySQL)
+        </div>
+        <button class="btn-copy" onclick="copyRandomHoneyToken()">Copy Random Honey Token</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-secondary)">
+        These 30 decoy IDs are pre-seeded in the MySQL <code>honey_tokens</code> table. If an adversary steals or guesses any of these tokens, the backend triggers an immediate alarm and records the intrusion.
+      </p>
+
+      <div class="table-responsive" style="max-height:220px; overflow-y:auto">
+        <table id="honeyTokensTable">
+          <thead>
+            <tr>
+              <th>Trap ID</th>
+              <th>Decoy Token Value</th>
+              <th>Status</th>
+              <th>Triggers</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="honeyTokensBody">
+            <tr><td colspan="5" style="text-align:center; color:var(--text-muted)">Loading honey tokens from MySQL...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Audit Trail Log -->
+    <div class="card-panel">
+      <div class="panel-title" style="justify-content:space-between">
+        <div style="display:flex; align-items:center; gap:8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Centralized Database Audit Trail (<code>audit_log</code> table in MySQL)
+        </div>
+        <span style="font-size:11px; font-family:var(--font-mono); color:var(--primary)" id="auditSyncStatus">Auto-sync: Active (3s)</span>
+      </div>
+
+      <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+        <table id="auditTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Event Type</th>
+              <th>User</th>
+              <th>Source IP</th>
+              <th>Origin Location</th>
+              <th>Risk Score</th>
+              <th>Decision</th>
+              <th>Detection Reason</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody">
+            <tr><td colspan="8" style="text-align:center; color:var(--text-muted)">Loading audit records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let activeSessionToken = null;
+let honeyTokensCache = [];
+
+function fillDemo(u, p) {
+  $('username').value = u;
+  $('password').value = p;
+  $('loginStatus').style.display = 'none';
+}
+
+async function geolocateClient() {
+  try {
+    const ctl = new AbortController();
+    const timeout = setTimeout(() => ctl.abort(), 2000);
+    const r = await fetch('https://ipapi.co/json/', { signal: ctl.signal });
+    clearTimeout(timeout);
+    const j = await r.json();
+    if (j && j.city) {
+      return {
+        place: j.city + (j.country_code ? ', ' + j.country_code : ''),
+        lat: +j.latitude || 13.0827,
+        lon: +j.longitude || 80.2707
+      };
+    }
+  } catch (ignored) {}
+  return { place: 'Chennai, India', lat: 13.0827, lon: 80.2707 };
+}
+
+// Login Handler
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('loginSubmitBtn');
+  const status = $('loginStatus');
+  btn.disabled = true;
+  status.className = 'status-message';
+  status.textContent = 'Verifying credentials & inspecting device environment...';
+  status.style.display = 'flex';
+
+  try {
+    const geo = await geolocateClient();
+    const payload = {
+      username: $('username').value.trim(),
+      password: $('password').value,
+      place: geo.place,
+      lat: geo.lat,
+      lon: geo.lon,
+      brave: String(!!(navigator.brave && navigator.brave.isBrave))
+    };
+
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (!data.ok) {
+      throw new Error(data.message || 'Authentication failed');
+    }
+
+    activeSessionToken = data.sessionId;
+    renderDashboard(data);
+  } catch (err) {
+    status.className = 'status-message error';
+    status.textContent = err.message || 'Login failed. Please check credentials.';
+    btn.disabled = false;
+  }
+});
+
+function renderDashboard(data) {
+  $('loginCard').classList.add('hidden');
+  $('dashboardView').classList.remove('hidden');
+
+  $('dashUsername').textContent = data.username;
+  $('userAvatar').textContent = (data.username || 'U')[0].toUpperCase();
+  $('dashSessionId').textContent = data.sessionId;
+  $('dashIp').textContent = data.ip || '127.0.0.1';
+  $('dashLocation').textContent = data.location || 'Chennai, India';
+  $('dashBrowser').textContent = data.browser || 'Unknown';
+  $('dashOs').textContent = data.os || 'Unknown';
+  $('dashCreated').textContent = data.createdAt || 'Just now';
+
+  loadHoneyTokens();
+  loadAuditLogs();
+}
+
+async function doLogout() {
+  try {
+    await fetch('/api/logout', { method: 'POST' });
+  } catch (ignored) {}
+  activeSessionToken = null;
+  $('dashboardView').classList.add('hidden');
+  $('loginCard').classList.remove('hidden');
+  $('loginSubmitBtn').disabled = false;
+  $('loginStatus').style.display = 'none';
+}
+
+function copyToken(elementId) {
+  const text = $(elementId).textContent;
+  navigator.clipboard.writeText(text);
+  alert('Session ID copied to clipboard!\n\nYou can now paste it into the Attacker Console (/attacker).');
+}
+
+function launchMoscowSim() {
+  if (!activeSessionToken) return;
+  const url = `/attacker?token=${encodeURIComponent(activeSessionToken)}&scenario=moscow`;
+  window.open(url, '_blank');
+}
+
+async function loadHoneyTokens() {
+  try {
+    const res = await fetch('/api/honey-tokens');
+    const data = await res.json();
+    if (data.ok && data.tokens) {
+      honeyTokensCache = data.tokens;
+      const tbody = $('honeyTokensBody');
+      tbody.innerHTML = '';
+      data.tokens.forEach(t => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>#${t.id}</td>
+          <td><code style="color:var(--primary)">${t.token}</code></td>
+          <td>${t.isTriggered ? '<span class="badge ACCESS_DENIED">TRIGGERED</span>' : '<span class="badge ALLOW">ARMED (ACTIVE)</span>'}</td>
+          <td>${t.attemptCount}</td>
+          <td><button class="btn-copy" onclick="copyDecoyDirect('${t.token}')">Copy</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+  } catch (e) {
+    console.error('Failed to load honey tokens:', e);
+  }
+}
+
+function copyDecoyDirect(token) {
+  navigator.clipboard.writeText(token);
+  alert(`Honey Token copied:\n${token}\n\nPaste this in Attacker Console (/attacker) to trigger Simulation 2!`);
+}
+
+function copyRandomHoneyToken() {
+  if (honeyTokensCache.length === 0) {
+    alert('Honey tokens not loaded yet.');
+    return;
+  }
+  const randomDecoy = honeyTokensCache[Math.floor(Math.random() * honeyTokensCache.length)];
+  copyDecoyDirect(randomDecoy.token);
+}
+
+async function loadAuditLogs() {
+  try {
+    const res = await fetch('/api/audit');
+    const data = await res.json();
+    if (data.ok && data.events) {
+      const tbody = $('auditBody');
+      tbody.innerHTML = '';
+      if (data.events.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted)">No audit events recorded yet.</td></tr>';
+        return;
+      }
+      data.events.forEach(e => {
+        const tr = document.createElement('tr');
+        const decisionBadge = e.decision ? `<span class="badge ${e.decision}">${e.decision}</span>` : '-';
+        tr.innerHTML = `
+          <td style="font-family:var(--font-mono); font-size:11px">${e.timestamp}</td>
+          <td><span class="badge ${e.eventType}">${e.eventType}</span></td>
+          <td>${e.username || '-'}</td>
+          <td style="font-family:var(--font-mono)">${e.ip || '-'}</td>
+          <td>${e.location || '-'}</td>
+          <td style="font-family:var(--font-mono)">${e.riskScore !== null ? e.riskScore + '/100' : '-'}</td>
+          <td>${decisionBadge}</td>
+          <td style="color:var(--text-secondary); max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap" title="${e.reason}">${e.reason || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+  } catch (err) {
+    console.error('Audit sync error:', err);
+  }
+}
+
+// Check existing session on page load
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const res = await fetch('/api/session');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.ok && data.sessionId) {
+        activeSessionToken = data.sessionId;
+        renderDashboard(data);
+      }
+    }
+  } catch (ignored) {}
+});
+
+// Periodic background sync of audit logs when dashboard active
+setInterval(() => {
+  if (!$('dashboardView').classList.contains('hidden')) {
+    loadAuditLogs();
+  }
+}, 3000);
+</script>
+</body>
+</html>

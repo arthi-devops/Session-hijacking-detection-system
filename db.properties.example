@@ -1,0 +1,18 @@
+# ==============================================================================
+# MySQL Database Connection Configuration
+# Session Hijacking Detection and Prevention System
+# ==============================================================================
+# For local deployment:
+# 1. Ensure MySQL Server is running (e.g., MySQL 8.0, 8.4, or 9.0).
+# 2. Update 'db.user' and 'db.password' below to match your MySQL credentials.
+# 3. Environment variables (DB_URL, DB_USER, DB_PASS) take precedence if set.
+# ==============================================================================
+
+db.host=localhost
+db.port=3306
+db.name=session_hijack_db
+db.user=root
+db.password=your_mysql_password_here
+
+# Full JDBC connection URL
+db.url=jdbc:mysql://localhost:3306/session_hijack_db?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false

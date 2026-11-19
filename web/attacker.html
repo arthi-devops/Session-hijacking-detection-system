@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adversary Console &mdash; Session Hijacking Simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #080c14;
+    --bg-panel: #0e1422;
+    --bg-elevated: #161f36;
+    --border-color: #24304f;
+    --danger: #ef4444;
+    --danger-glow: rgba(239, 68, 68, 0.35);
+    --warning: #f59e0b;
+    --warning-glow: rgba(245, 158, 11, 0.3);
+    --success: #10b981;
+    --success-glow: rgba(16, 185, 129, 0.3);
+    --primary: #06b6d4;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(239, 68, 68, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(245, 158, 11, 0.06) 0%, transparent 40%),
+      linear-gradient(rgba(239, 68, 68, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(239, 68, 68, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  }
+
+  header {
+    background: rgba(14, 20, 34, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 14px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 16px var(--danger-glow);
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #f87171;
+    letter-spacing: -0.01em;
+  }
+  .badge-red {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  .portal-link {
+    background: rgba(6, 182, 212, 0.15);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    color: var(--primary);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .portal-link:hover {
+    background: rgba(6, 182, 212, 0.25);
+  }
+
+  /* Academic Simulation Disclaimer Banner */
+  .academic-banner {
+    background: rgba(245, 158, 11, 0.1);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    color: #fbbf24;
+    padding: 8px 16px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  main {
+    flex: 1;
+    max-width: 960px;
+    width: 100%;
+    margin: 30px auto;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .panel-card {
+    background: rgba(14, 20, 34, 0.95);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  }
+  .panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 12px;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #f87171;
+  }
+
+  /* Preset Scenarios */
+  .presets-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .preset-card {
+    background: rgba(22, 31, 54, 0.6);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .preset-card:hover, .preset-card.active {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.4);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.15);
+  }
+  .preset-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+  .preset-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* Form Controls */
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .form-input, .form-select, textarea {
+    width: 100%;
+    background: #080c14;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-family: var(--font-mono);
+    transition: all 0.2s;
+  }
+  .form-input:focus, .form-select:focus, textarea:focus {
+    outline: none;
+    border-color: #ef4444;
+    box-shadow: 0 0 10px var(--danger-glow);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 70px;
+  }
+
+  .grid-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .btn-attempt {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 18px var(--danger-glow);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-attempt:hover:not(:disabled) {
+    opacity: 0.95;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px var(--danger-glow);
+  }
+  .btn-attempt:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Decision Result Card */
+  .decision-container {
+    display: none;
+    animation: fadeIn 0.3s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .decision-banner {
+    border-radius: 10px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .decision-banner.ACCESS_DENIED, .decision-banner.TERMINATE {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    box-shadow: 0 0 24px var(--danger-glow);
+  }
+  .decision-banner.ALLOW {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 24px var(--success-glow);
+  }
+  .decision-badge {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ACCESS_DENIED .decision-badge, .TERMINATE .decision-badge { color: #f87171; }
+  .ALLOW .decision-badge { color: #34d399; }
+
+  .risk-gauge-box {
+    text-align: right;
+  }
+  .risk-number {
+    font-size: 26px;
+    font-weight: 800;
+    font-family: var(--font-mono);
+  }
+  .ACCESS_DENIED .risk-number, .TERMINATE .risk-number { color: #f87171; }
+  .ALLOW .risk-number { color: #34d399; }
+
+  .result-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .detail-card {
+    background: #080c14;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .detail-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .detail-value {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+  }
+
+  .triggers-box {
+    background: #080c14;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .trigger-item {
+    font-size: 12px;
+    color: #fca5a5;
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .trigger-bullet {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ef4444;
+  }
+
+  /* Table */
+  .table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+  }
+  th {
+    background: #080c14;
+    color: var(--text-secondary);
+    padding: 10px 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  .badge-status {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+  .badge-status.DENIED, .badge-status.ACCESS_DENIED, .badge-status.TERMINATE {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+  }
+  .badge-status.ALLOW {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div>
+      <div class="brand-title">Adversary Simulation Console</div>
+      <div style="font-size:11px; color:var(--text-muted)">Red-Team Session Replay &amp; Intrusion Testbed</div>
+    </div>
+    <span class="badge-red">Simulation Mode</span>
+  </div>
+  <div>
+    <a href="/" class="portal-link">&larr; Return to Client Portal</a>
+  </div>
+</header>
+
+<div class="academic-banner">
+  <span>&#9888; ACADEMIC DEMO SIMULATION: Geolocation and IP origins are simulated deterministically for demonstration purposes.</span>
+</div>
+
+<main>
+  <!-- SIMULATION CONFIGURATION PANEL -->
+  <div class="panel-card">
+    <div class="panel-heading">
+      <div class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span>Select Attack Simulation Scenario</span>
+      </div>
+      <span style="font-size:11px; color:var(--text-muted)">Configurable Adversary Context</span>
+    </div>
+
+    <!-- Scenarios -->
+    <div class="presets-group">
+      <div class="preset-card active" id="preset1" onclick="applyPreset('moscow')">
+        <div class="preset-title" style="color:#f87171">Simulation 1: Moscow Replay</div>
+        <div class="preset-desc">Simulate an attacker from Moscow, Russia (IP: 95.24.88.3) replaying the victim's session.</div>
+      </div>
+      <div class="preset-card" id="preset2" onclick="applyPreset('honey')">
+        <div class="preset-title" style="color:#f472b6">Simulation 2: Honey Token Decoy</div>
+        <div class="preset-desc">Test detection against one of the 30 canary decoy tokens stored in MySQL.</div>
+      </div>
+      <div class="preset-card" id="preset3" onclick="applyPreset('invalid')">
+        <div class="preset-title" style="color:#38bdf8">Simulation 3: Random Invalid Token</div>
+        <div class="preset-desc">Submit an unissued session token to test baseline rejection.</div>
+      </div>
+    </div>
+
+    <form id="attackForm">
+      <!-- Session ID Input -->
+      <div class="form-group">
+        <label class="form-label" for="token">Target Session ID (Paste Stolen Token or Decoy Honey Token)</label>
+        <textarea id="token" placeholder="Paste session token here (e.g. 64-char hex or HT-decoy)" required></textarea>
+      </div>
+
+      <!-- Attacker Environment Controls -->
+      <div class="grid-form">
+        <div class="form-group">
+          <label class="form-label" for="attackerName">Attacker Alias</label>
+          <input class="form-input" id="attackerName" value="Ivan (RedTeam Sim)" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="countrySelect">Simulated Origin Location</label>
+          <select class="form-select" id="countrySelect" onchange="onCountryChange()"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="attackerIp">Simulated Attacker IP</label>
+          <input class="form-input" id="attackerIp" value="95.24.88.3" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="attackerUa">Simulated User-Agent (Browser / OS)</label>
+          <input class="form-input" id="attackerUa" value="Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0" required>
+        </div>
+      </div>
+
+      <!-- Main Action Button -->
+      <button type="submit" class="btn-attempt" id="attackBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        <span>Attempt Access</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- EVALUATION & ACCESS DECISION RESULTS PANEL -->
+  <div class="panel-card decision-container" id="decisionPanel">
+    <div class="panel-heading">
+      <div class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Server Access Decision &amp; Risk Assessment</span>
+      </div>
+      <span style="font-size:11px; font-family:var(--font-mono); color:var(--text-muted)" id="evalTimestamp">-</span>
+    </div>
+
+    <!-- Main Decision Banner -->
+    <div class="decision-banner" id="decisionBanner">
+      <div class="decision-badge" id="decisionBadgeText">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        <span id="decisionLabel">ACCESS DENIED</span>
+      </div>
+      <div class="risk-gauge-box">
+        <div style="font-size:11px; color:var(--text-muted)">EVALUATED RISK SCORE</div>
+        <div class="risk-number" id="riskScoreVal">100 / 100</div>
+      </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div class="result-details-grid">
+      <div class="detail-card">
+        <div class="detail-label">Detection Reason</div>
+        <div class="detail-value" id="detectionReason" style="color:#f87171">-</div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-label">Simulated Attacker Origin</div>
+        <div class="detail-value" id="simulatedLocation">-</div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-label">Attack Type Classification</div>
+        <div class="detail-value" id="attackTypeBadge">-</div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-label">Geographic Distance / Speed</div>
+        <div class="detail-value" id="velocityMetric">-</div>
+      </div>
+    </div>
+
+    <!-- Security Policy Enforcement -->
+    <div class="detail-card" style="margin-bottom:16px; border-color:rgba(239, 68, 68, 0.3)">
+      <div class="detail-label" style="color:#f87171">Security Policy &amp; Containment Action</div>
+      <div class="detail-value" id="policyActionText" style="color:#fca5a5">-</div>
+    </div>
+
+    <!-- Heuristic Signals List -->
+    <div class="triggers-box">
+      <div class="detail-label">Triggered Risk Checks &amp; Heuristic Signals</div>
+      <div id="triggersList"></div>
+    </div>
+  </div>
+
+  <!-- RECENT HIJACK ATTEMPTS LOG TABLE -->
+  <div class="panel-card">
+    <div class="panel-heading">
+      <div class="panel-title" style="color:var(--text-primary)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Database Hijack Log (<code>hijack_attempts</code> table in MySQL)</span>
+      </div>
+      <button class="portal-link" style="padding:4px 10px" onclick="loadHijackLogs()">Refresh Table</button>
+    </div>
+
+    <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+      <table id="attemptsTable">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Attack Type</th>
+            <th>Attacker IP</th>
+            <th>Attacker Location</th>
+            <th>Risk</th>
+            <th>Decision</th>
+            <th>Detection Reason</th>
+          </tr>
+        </thead>
+        <tbody id="attemptsBody">
+          <tr><td colspan="7" style="text-align:center; color:var(--text-muted)">Loading attempts...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let countriesData = [];
+
+async function initPage() {
+  try {
+    const res = await fetch('/api/countries');
+    const data = await res.json();
+    if (data.countries) {
+      countriesData = data.countries;
+      const sel = $('countrySelect');
+      sel.innerHTML = '';
+      data.countries.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = `${c.name} (${c.city})`;
+        sel.appendChild(opt);
+      });
+      sel.value = 'Russia'; // Default Moscow, Russia
+    }
+  } catch (e) {
+    console.error('Failed to load countries:', e);
+  }
+
+  // Parse URL parameters for prefilled token & scenario
+  const params = new URLSearchParams(window.location.search);
+  const tokenParam = params.get('token');
+  if (tokenParam) {
+    $('token').value = tokenParam;
+  }
+  const scenario = params.get('scenario') || params.get('preset');
+  if (scenario) {
+    applyPreset(scenario);
+  } else {
+    applyPreset('moscow');
+  }
+
+  loadHijackLogs();
+}
+
+function onCountryChange() {
+  const selCountry = $('countrySelect').value;
+  const match = countriesData.find(c => c.name.toLowerCase() === selCountry.toLowerCase());
+  if (match) {
+    $('attackerIp').value = match.ip;
+  }
+}
+
+async function applyPreset(type) {
+  document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+
+  if (type === 'moscow') {
+    $('preset1').classList.add('active');
+    $('countrySelect').value = 'Russia';
+    $('attackerIp').value = '95.24.88.3';
+    $('attackerName').value = 'Ivan (Moscow Adversary)';
+    $('attackerUa').value = 'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0';
+  } else if (type === 'honey') {
+    $('preset2').classList.add('active');
+    $('attackerName').value = 'Crawler / Scraper Bot';
+    $('countrySelect').value = 'Russia';
+    $('attackerIp').value = '95.24.88.77';
+    $('attackerUa').value = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0';
+    // Fetch a random honey token from backend
+    try {
+      const res = await fetch('/api/honey-tokens');
+      const data = await res.json();
+      if (data.ok && data.tokens && data.tokens.length > 0) {
+        const randToken = data.tokens[Math.floor(Math.random() * data.tokens.length)].token;
+        $('token').value = randToken;
+      }
+    } catch (e) {
+      $('token').value = 'HT-db97acd81fbf0dfd1054a6840d56e140';
+    }
+  } else if (type === 'invalid') {
+    $('preset3').classList.add('active');
+    $('attackerName').value = 'Script-Kiddie-Sim';
+    $('attackerIp').value = '190.19.2.44';
+    $('attackerUa').value = 'curl/8.4.0';
+    $('token').value = 'fake_token_77a9b8c0d1e2f3a4b5c6d7e8f90123456789abcdef';
+  }
+}
+
+// Attack Form Submission
+$('attackForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('attackBtn');
+  btn.disabled = true;
+  btn.querySelector('span').textContent = 'Evaluating Attack Signals with Risk Engine...';
+
+  const payload = {
+    token: $('token').value.trim(),
+    attacker_name: $('attackerName').value.trim(),
+    country: $('countrySelect').value,
+    attacker_ip: $('attackerIp').value.trim(),
+    attacker_ua: $('attackerUa').value.trim()
+  };
+
+  try {
+    const res = await fetch('/api/attack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    renderDecision(data);
+    loadHijackLogs();
+  } catch (err) {
+    alert('Server request failed: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Attempt Access';
+  }
+});
+
+function renderDecision(data) {
+  const panel = $('decisionPanel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth' });
+
+  const banner = $('decisionBanner');
+  banner.className = 'decision-banner ' + data.decision;
+
+  $('decisionLabel').textContent = (data.decision === 'ALLOW') ? 'ACCESS GRANTED' : 'ACCESS DENIED';
+  $('riskScoreVal').textContent = `${data.score} / 100`;
+  $('evalTimestamp').textContent = data.timestamp || new Date().toISOString();
+  $('detectionReason').textContent = data.reason;
+  $('simulatedLocation').textContent = `${data.location} (IP: ${data.ip})`;
+  $('attackTypeBadge').textContent = data.attackType || 'TOKEN_REPLAY';
+
+  if (data.distanceKm && data.distanceKm > 10) {
+    $('velocityMetric').textContent = `${data.distanceKm.toFixed(0)} km traversed @ ${data.speedKmh.toFixed(0)} km/h`;
+  } else {
+    $('velocityMetric').textContent = 'N/A (Decoy trap or unissued token)';
+  }
+
+  $('policyActionText').textContent = data.policyAction || 'Session neutralized.';
+
+  // Render heuristic triggers
+  const triggersDiv = $('triggersList');
+  triggersDiv.innerHTML = '';
+  if (data.triggers && data.triggers.length > 0) {
+    data.triggers.forEach(t => {
+      const item = document.createElement('div');
+      item.className = 'trigger-item';
+      item.innerHTML = `<span class="trigger-bullet"></span><span>${t}</span>`;
+      triggersDiv.appendChild(item);
+    });
+  } else {
+    triggersDiv.innerHTML = '<div style="font-size:12px; color:var(--text-muted)">No violation heuristics flagged.</div>';
+  }
+}
+
+async function loadHijackLogs() {
+  try {
+    const res = await fetch('/api/hijack-attempts');
+    const data = await res.json();
+    if (data.ok && data.attempts) {
+      const tbody = $('attemptsBody');
+      tbody.innerHTML = '';
+      if (data.attempts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted)">No hijack attempts recorded in MySQL yet.</td></tr>';
+        return;
+      }
+      data.attempts.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-family:var(--font-mono); font-size:11px">${a.timestamp}</td>
+          <td><span style="font-family:var(--font-mono); font-size:11px; color:#f87171">${a.attackType}</span></td>
+          <td style="font-family:var(--font-mono)">${a.attackerIp}</td>
+          <td>${a.location}</td>
+          <td style="font-family:var(--font-mono)">${a.riskScore}/100</td>
+          <td><span class="badge-status ${a.decision}">${a.decision}</span></td>
+          <td style="color:var(--text-secondary); max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap" title="${a.reason}">${a.reason}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+  } catch (e) {
+    console.error('Failed to load hijack logs:', e);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', initPage);
+</script>
+</body>
+</html>
